@@ -1,0 +1,5 @@
+shapely==2.1.2
+pyproj==3.7.2
+requests==2.34.2
+pyyaml==6.0.3
+numpy==2.4.6

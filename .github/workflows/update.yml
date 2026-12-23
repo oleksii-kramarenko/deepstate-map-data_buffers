@@ -1,0 +1,51 @@
+name: Update buffers
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if the source date has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-buffers
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt
+
+      - name: Build layers
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python update.py $FORCE
+
+      - name: Test
+        run: python -m unittest discover -s tests -v
+
+      - name: Commit
+        if: steps.build.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/not_controlled.geojson data/buffer_20km.geojson data/buffer_50km.geojson
+          git diff --cached --quiet && exit 0
+          day=$(python -c "import update; print(update.previous_properties()['data_date'])")
+          git commit -m "Update layers: $day"
+          git push

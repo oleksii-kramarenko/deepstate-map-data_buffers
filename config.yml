@@ -1,0 +1,29 @@
+# Після зміни цього файлу запустіть Action вручну з прапорцем force.
+
+source:
+  repo: cyterat/deepstate-map-data
+  branch: main
+  folder: data
+
+boundary: input/ukraine_boundary.geojson
+
+# Відстані від непідконтрольної території, км.
+# Значення data_date, zone і назви файлів від них не залежать.
+buffers_km:
+  inner: 20
+  outer: 50
+
+# Обрізати всі шари по межі України.
+clip_to_boundary: true
+
+# Допуски спрощення, м.
+# simplify_buffer_m менший навмисно: допуск 100 м сам дорівнює 0,5 % від 20 км
+# і вичерпав би всю дозволену похибку буфера.
+simplify_m: 100
+simplify_buffer_m: 30
+
+# Уламки (і дірки в not_controlled), менші за цю площу, прибираються, км².
+min_part_km2: 0.01
+
+# Якщо площа not_controlled змінилася більше, оновлення зупиняється з помилкою, %.
+max_area_change_pct: 10
