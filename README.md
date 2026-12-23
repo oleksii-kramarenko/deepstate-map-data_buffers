@@ -6,13 +6,11 @@
 
 ## Посилання
 
-Замініть `<owner>` на власника репозиторію.
-
 | Шар | Посилання | Розмір на 2026-12-23 |
 |---|---|---|
-| Непідконтрольна територія | `https://raw.githubusercontent.com/<owner>/deepstate-map-data_buffers/main/data/not_controlled.geojson` | 0,09 МБ |
-| Смуга 0–20 км | `https://raw.githubusercontent.com/<owner>/deepstate-map-data_buffers/main/data/buffer_20km.geojson` | 0,08 МБ |
-| Смуга 20–50 км | `https://raw.githubusercontent.com/<owner>/deepstate-map-data_buffers/main/data/buffer_50km.geojson` | 0,03 МБ |
+| Непідконтрольна територія | `https://raw.githubusercontent.com/oleksii-kramarenko/deepstate-map-data_buffers/main/data/not_controlled.geojson` | 0,09 МБ |
+| Смуга 0–20 км | `https://raw.githubusercontent.com/oleksii-kramarenko/deepstate-map-data_buffers/main/data/buffer_20km.geojson` | 0,08 МБ |
+| Смуга 20–50 км | `https://raw.githubusercontent.com/oleksii-kramarenko/deepstate-map-data_buffers/main/data/buffer_50km.geojson` | 0,03 МБ |
 
 ## Зони
 
@@ -51,7 +49,7 @@
 
 ## Оновлення
 
-GitHub Action запускається щодня о 04:30 UTC або вручну. Якщо нової дати немає, нічого не змінюється; прапорець `force` перебудовує шари примусово. Відстані, обрізання й допуски задаються в `config.yml`.
+GitHub Action запускається щодня о 04:30, 12:30 і 23:30 UTC або вручну. Якщо нової дати немає, нічого не змінюється; прапорець `force` перебудовує шари примусово. Відстані, обрізання й допуски задаються в `config.yml`.
 
 Файли не перезаписуються, а запуск завершується помилкою, якщо джерело порожнє, геометрію не можна виправити або площа `not_controlled` змінилася більш як на 10 %. `force` цю перевірку не вимикає. Якщо зміна справжня, тимчасово збільште `max_area_change_pct`.
 
