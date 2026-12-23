@@ -81,11 +81,15 @@ class PublishedFiles(unittest.TestCase):
         overlap = sum(update.area_km2(x.intersection(y)) for x, y in [(n, a), (n, b), (a, b)])
         self.assertLessEqual(overlap, 0.1)
         # A gap is a hole in the union that the outer buffer should have covered.
+        # Holes that touch neither band are the isolated parts removed on purpose.
         union = shapely.union_all(self.geom)
+        bands = shapely.union_all([a, b])
         gaps = 0.0
         for p in update.polygons_of(union):
             for r in p.interiors:
                 hole = shapely.Polygon(r)
+                if self.cfg["drop_isolated_parts"] and hole.intersection(bands).length == 0:
+                    continue
                 pt = hole.representative_point()
                 if geodesic_distance(pt, n) < self.cfg["buffers_km"]["outer"] * 1000 * 0.995:
                     if self.ua.contains(pt):
@@ -93,6 +97,23 @@ class PublishedFiles(unittest.TestCase):
         self.assertLessEqual(gaps, 0.1)
         # The parts add up to the whole.
         self.assertAlmostEqual(sum(map(update.area_km2, self.geom)), update.area_km2(union), delta=0.1)
+
+    def test_no_isolated_parts(self):
+        if self.cfg["drop_isolated_parts"]:
+            for p in self.geom[1].geoms:
+                self.assertGreater(p.intersection(self.geom[2]).length, 0, p.representative_point())
+
+    def test_front_is_covered(self):
+        """Uncovered land next to the outer band must not touch N or the inner band."""
+        n, a, b = self.geom
+        if not self.cfg["clip_to_boundary"]:
+            self.skipTest("needs the boundary")
+        rest = [p for p in update.polygons_of(self.ua.difference(shapely.union_all(self.geom)))
+                if update.area_km2(p) >= 0.01 and p.intersection(b).length > 0.001]
+        self.assertTrue(rest)
+        for p in rest:
+            for inner in (n, a):
+                self.assertLess(p.intersection(inner).length, 1e-4, p.representative_point())
 
     def test_inside_boundary(self):
         if self.cfg["clip_to_boundary"]:
@@ -103,7 +124,9 @@ class PublishedFiles(unittest.TestCase):
     def _check_accuracy(self, covered, km):
         """Sample the outer edge of `covered`, skipping stretches cut by the boundary."""
         n = self.geom[0]
-        edge = covered.boundary
+        # Where isolated parts were removed, the edge of N itself is exposed: not a buffer
+        # edge. test_front_is_covered checks that this never happens along the front.
+        edge = covered.boundary.difference(n.boundary)
         if self.cfg["clip_to_boundary"]:
             edge = edge.difference(self.ua.boundary.buffer(0.001))
         rng = random.Random(1)

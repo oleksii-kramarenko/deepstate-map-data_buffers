@@ -208,6 +208,16 @@ def partition(lines, zones, min_km2):
     return [shapely.union_all([m, *e]) for m, e in zip(merged, extra)]
 
 
+def drop_isolated(inner, outer):
+    """Keep only the parts of the inner band that share a border with the outer band."""
+    keep, dropped = [], []
+    for p in polygons_of(inner):
+        (keep if p.intersection(outer).length > 0 else dropped).append(p)
+    print(f"Isolated parts of the inner band removed: {len(dropped)}, "
+          f"{sum(map(area_km2, dropped)):.1f} km2")
+    return shapely.union_all(keep)
+
+
 def build_layers(occupied, boundary, cfg):
     """Return [N, inner band, outer band]."""
     inner, outer = cfg["buffers_km"]["inner"], cfg["buffers_km"]["outer"]
@@ -231,7 +241,10 @@ def build_layers(occupied, boundary, cfg):
     zones = [n, b_in, b_out]
     if cfg["clip_to_boundary"]:
         zones = [n, shapely.intersection(b_in, ua), shapely.intersection(b_out, ua)]
-    return partition(lines, zones, min_km2)
+    n, band_in, band_out = partition(lines, zones, min_km2)
+    if cfg["drop_isolated_parts"]:
+        band_in = drop_isolated(band_in, band_out)
+    return [n, band_in, band_out]
 
 
 # ---------- output ----------
